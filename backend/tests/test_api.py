@@ -3,7 +3,7 @@ from httpx import AsyncClient, ASGITransport
 from app.main import app
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_root():
     """Test root endpoint."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -13,7 +13,7 @@ async def test_root():
         assert data["name"] == "CosmeticIQ"
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_health():
     """Test health endpoint."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -22,14 +22,14 @@ async def test_health():
         assert response.json()["status"] == "healthy"
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_register():
     """Test user registration."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post("/api/v1/auth/register", json={
             "email": "test@example.com",
             "username": "testuser",
-            "password": "testpassword123"
+            "password": "TestPassword123"
         })
         assert response.status_code == 200
         data = response.json()
@@ -37,27 +37,25 @@ async def test_register():
         assert data["username"] == "testuser"
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_login():
     """Test user login."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        # First register
         await client.post("/api/v1/auth/register", json={
             "email": "login@example.com",
             "username": "loginuser",
-            "password": "testpassword123"
+            "password": "TestPassword123"
         })
-        
-        # Then login
-        response = await client.post("/api/v1/auth/login", data={
+
+        response = await client.post("/api/v1/auth/login", json={
             "username": "loginuser",
-            "password": "testpassword123"
+            "password": "TestPassword123"
         })
         assert response.status_code == 200
         assert "access_token" in response.json()
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_ingredient_analysis():
     """Test ingredient analysis endpoint."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -70,7 +68,7 @@ async def test_ingredient_analysis():
         assert "safety_score" in data
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_ingredient_search():
     """Test ingredient search endpoint."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -80,7 +78,7 @@ async def test_ingredient_search():
         assert data["name"] == "Hyaluronic Acid"
 
 
-@pytest.mark.asyncio
+@pytest.mark.anyio
 async def test_fuzzy_evaluate():
     """Test fuzzy logic evaluation endpoint."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:

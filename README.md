@@ -1,6 +1,27 @@
 # CosmeticIQ
 
+![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?logo=typescript&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-009688?logo=fastapi&logoColor=white)
+![scikit-fuzzy](https://img.shields.io/badge/Decision_Engine-scikit--fuzzy-FF6F00)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
 AI-Powered Cosmetic Safety & Suitability Platform using Fuzzy Logic, Soft Computing, and Scientific Ingredient Analysis.
+
+## Table of Contents
+
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [Core Features](#core-features)
+- [AI & Fuzzy Logic Evaluation Approach](#ai--fuzzy-logic-evaluation-approach)
+- [Database Schema](#database-schema)
+- [Getting Started](#getting-started)
+- [API Documentation](#api-documentation)
+- [Fuzzy Logic Rules](#fuzzy-logic-rules)
+- [Testing](#testing)
+- [Environment Variables](#environment-variables)
+- [Known Limitations & Data Sources](#known-limitations--data-sources)
+- [License](#license)
 
 ## Architecture
 
@@ -219,7 +240,34 @@ REDIS_URL=redis://localhost:6379/0
 NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 ```
 
-## Data Sources
+## AI & Fuzzy Logic Evaluation Approach
+
+- **Deterministic Primary Decision Engine:** Uses a Mamdani fuzzy inference system (`scikit-fuzzy`) across 60+ expert rules rather than black-box LLM scoring.
+- **LLM Role Separation:** Optional OpenAI/Gemini integrations act solely as an explanation layer over fuzzy scores and ingredient classifications.
+- **Verification:** Validated with 21 automated `pytest` cases covering API routes, fuzzy rule edge cases (sensitive skin + fragrance, acne-prone + comedogenic), and ingredient safety parsing.
+
+## Database Schema
+
+Core SQLAlchemy models in `backend/app/models/database_models.py` (with Alembic migrations in `backend/migrations/`):
+
+```mermaid
+erDiagram
+    USERS ||--o| USER_PROFILES : has
+    USERS ||--o{ SKIN_HISTORY : tracks
+    USERS ||--o{ RECOMMENDATIONS : receives
+    BRANDS ||--o{ PRODUCTS : manufactures
+    PRODUCTS ||--o{ PRODUCT_INGREDIENTS : contains
+    INGREDIENTS ||--o{ PRODUCT_INGREDIENTS : used_in
+    INGREDIENTS ||--o{ INGREDIENT_STUDIES : cited_in
+    SCIENTIFIC_STUDIES ||--o{ INGREDIENT_STUDIES : supports
+    PRODUCTS ||--o{ REVIEWS : has
+    INFLUENCERS ||--o{ CLAIMS : makes
+```
+
+## Known Limitations & Data Sources
+
+- **Frontend Local Tooling:** In environments without `frontend/node_modules` installed, run `npm install` inside `frontend/` before `npm run lint` or `npm run build`.
+- **Optional External Services:** Elasticsearch and Redis are optional in local development; the backend defaults to SQLite (`cosmeticiq.db`) when `DATABASE_URL` is unset.
 
 - OpenBeautyFacts - Product database
 - INCIDecoder - Ingredient information
@@ -229,4 +277,4 @@ NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 
 ## License
 
-MIT License
+This project is licensed under the [MIT License](LICENSE).

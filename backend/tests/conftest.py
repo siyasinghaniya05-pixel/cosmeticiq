@@ -1,6 +1,7 @@
-import pytest
 import asyncio
-from typing import AsyncGenerator
+import tempfile
+from pathlib import Path
+import pytest
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 
@@ -8,9 +9,10 @@ from app.core.database import Base, get_db
 from app.main import app
 
 
-TEST_DATABASE_URL = "sqlite+aiosqlite:///./test.db"
+_tmp_dir = tempfile.mkdtemp(prefix="cosmeticiq_test_")
+TEST_DATABASE_URL = f"sqlite+aiosqlite:///{(Path(_tmp_dir) / 'test.db').as_posix()}"
 
-engine = create_async_engine(TEST_DATABASE_URL, echo=True)
+engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
@@ -27,31 +29,35 @@ async def override_get_db():
 app.dependency_overrides[get_db] = override_get_db
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest.fixture(autouse=True)
-async def setup_database():
+async def _create_tables():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    yield
+
+
+async def _drop_tables():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 
 
+@pytest.fixture(autouse=True)
+def setup_database(request):
+    # Only initialize async DB for API integration tests
+    if "test_api" in request.node.nodeid:
+        asyncio.run(_create_tables())
+        yield
+        asyncio.run(_drop_tables())
+    else:
+        yield
+
+
 @pytest.fixture
-async def client() -> AsyncGenerator[AsyncClient, None]:
+def anyio_backend():
+    return "asyncio"
+
+
+@pytest.fixture
+async def client():
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
-        yield client
-
-
-@pytest.fixture
-async def db_session() -> AsyncGenerator[AsyncSession, None]:
-    async with async_session() as session:
-        yield session
+    ) as ac:
+        yield ac
